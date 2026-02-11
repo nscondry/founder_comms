@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Call {
+  id             String   @id @default(cuid())
+  grainId        String?  @unique
+  title          String
+  date           DateTime
+  participants   String   @default("") // JSON array stored as string
+  rawTranscript  String   @default("")
+  digest         String   @default("") // lightweight summary for theme discovery
+  status         String   @default("new") // new | digested | analyzed | error
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  ideas Idea[]
+}
+
+model Idea {
+  id              String   @id @default(cuid())
+  callId          String
+  summary         String
+  angle           String   @default("")
+  evidenceSnippet String   @default("")
+  tags            String   @default("[]") // JSON array stored as string
+  qualityScore    Int      @default(3) // 1-5
+  createdAt       DateTime @default(now())
+
+  call  Call       @relation(fields: [callId], references: [id], onDelete: Cascade)
+  posts PostDraft[]
+}
+
+model VoiceProfile {
+  id        String   @id @default(cuid())
+  content   String   // the voice characterization text
+  samples   String   @default("[]") // JSON array of call IDs used
+  createdAt DateTime @default(now())
+}
+
+model Theme {
+  id              String   @id @default(cuid())
+  title           String
+  narrative       String
+  supportingCalls String   @default("[]") // JSON: [{callId, callTitle, evidence}]
+  angle           String   @default("")
+  tags            String   @default("[]")
+  qualityScore    Int      @default(3) // 1-5
+  createdAt       DateTime @default(now())
+
+  posts PostDraft[]
+}
+
+model PostDraft {
+  id        String   @id @default(cuid())
+  ideaId    String?
+  themeId   String?
+  tone      String   @default("default")
+  content   String
+  createdAt DateTime @default(now())
+
+  idea  Idea?  @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  theme Theme? @relation(fields: [themeId], references: [id], onDelete: Cascade)
+}
